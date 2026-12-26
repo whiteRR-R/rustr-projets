@@ -544,6 +544,8 @@ form:not([data-mode=login]) .forgot, form:not([data-mode=reset]) .return-link { 
 .watch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 20px 40px; padding: 28px var(--edge) 48px; }
 .watch-top { display: grid; gap: 18px; justify-items: start; }
 .watch h1 { font-size: clamp(30px, 3.6vw, 54px); }
+.run[aria-disabled=true] { background: #3b3d44; cursor: progress; }
+.run-error { max-width: 100%; padding: 12px 18px; border-radius: 16px; background: #fff; color: #a3261d; font-weight: 600; overflow-wrap: anywhere; }
 .watch .scene { position: relative; height: clamp(240px, 36vh, 360px); margin: -10px 0; }
 .state { display: flex; align-items: center; gap: 12px; padding: 10px 24px 10px 10px; border-radius: 30px; background: #fff; font-size: 20px; font-weight: 600; }
 .state span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--soft); }

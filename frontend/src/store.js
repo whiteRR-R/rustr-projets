@@ -6,7 +6,7 @@ import { MAX_QUANTITY, totals } from "./rules.js";
 const state = { user: null, cart: { items: [], count: 0, promo: false, ...totals(0, false) }, favorites: [], orders: [], messages: [], reviews: {} };
 const tabs = new BroadcastChannel("rastr"); // другие вкладки этого браузера
 
-async function api(method, path, body) {
+export async function api(method, path, body) {
   let response, data;
   try {
     response = await fetch(`/api${path}`, { method, headers: body && { "Content-Type": "application/json" }, body: body && JSON.stringify(body) });

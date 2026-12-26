@@ -31,6 +31,7 @@
 | `orders` | Заказы | cart, catalog, accounts |
 | `payments` | Оплата и учебный банк | orders, catalog, accounts |
 | `support` | Обращения | accounts |
+| `autotests` | Запуск автотестов со страницы `/admin`, только с этого компьютера | |
 
 В модуле: `router.py` принимает запросы, `service.py` хранит логику, `models.py` описывает таблицы.
 В `backend/core` лежит общее: база, ошибки, проверка полей, события.

@@ -6,9 +6,9 @@ from fastapi import FastAPI
 from backend.core.config import Settings
 from backend.core.db import Database
 from backend.core.errors import add_handlers
-from backend.modules import accounts, cart, catalog, favorites, orders, payments, reviews, support
+from backend.modules import accounts, autotests, cart, catalog, favorites, orders, payments, reviews, support
 
-MODULES = (catalog, accounts, cart, favorites, reviews, orders, payments, support)
+MODULES = (catalog, accounts, cart, favorites, reviews, orders, payments, support, autotests)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

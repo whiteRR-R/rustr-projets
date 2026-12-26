@@ -1,6 +1,7 @@
 // Мониторинг тестирования для админки. Показывает то, что записали автотесты.
 import { COLORS } from "./data.js";
 import { createChart } from "./charts.js";
+import { api } from "./store.js";
 import { html, icon } from "./ui.js";
 import { calm, mountViewer } from "./viewer.js";
 
@@ -72,14 +73,20 @@ const table = (history) => html`<p>${!history.length ? "История появ�
     <tbody>${history.toReversed().map((run) => html`<tr><td>${when(run.date)}</td><td>${run.passed}</td><td>${run.failed}</td><td>${number(run.seconds)} с</td></tr>`)}</tbody></table></div></details>`}`;
 
 /* Части страницы */
-function drawTop({ status, tests, seconds, date }) {
+// aria-disabled вместо disabled: кнопка не теряет фокус, пока идёт проверка
+const drawRun = ({ running, error }) => html`<button type="button" class="button run" data-run aria-disabled="${String(running)}">${running ? "Проверка идёт…" : "Запустить автотесты"}</button>
+  ${error && html`<p class="run-error" role="alert">${error}</p>`}`;
+
+function drawTop({ status, tests, seconds, date }, run) {
   const passed = only(tests, "passed"), failed = only(tests, "failed"), done = passed + failed;
-  const [kind, text] = status === "running" ? ["wait", `Идёт проверка: ${done} из ${tests.length}`]
+  const [kind, text] = run.running ? ["wait", status === "running" ? `Идёт проверка: ${done} из ${tests.length}` : "Готовим проверку"]
+    : status === "running" ? ["wait", `Проверка прервана: ${done} из ${tests.length}`]
     : failed ? ["failed", `${plural(failed, "тест не прошёл", "теста не прошли", "тестов не прошли")}`]
     : passed < tests.length ? ["wait", `Пройдено ${passed} из ${tests.length}`] : ["passed", `Все ${plural(passed, "тест пройден", "теста пройдены", "тестов пройдены")}`];
   return html`<h1>Мониторинг</h1>
     <p class="state ${kind}" role="status"><span>${icon(MARK[kind] ?? "down")}</span>${text}</p>
-    <p>${status === "running" ? "Страница обновляется сама." : `Последний запуск ${when(date)}, длился ${number(seconds)} с.`}</p>
+    <p>${run.running ? "Страница обновляется сама. Все тесты идут около двух минут." : `Последний запуск ${when(date)}, длился ${number(seconds)} с.`}</p>
+    ${drawRun(run)}
     <nav class="menu" aria-label="Разделы страницы">${JUMPS.map(([id, name]) => html`<button type="button" data-jump="${id}">${name}</button>`)}</nav>`;
 }
 
@@ -132,7 +139,7 @@ export function adminPage() {
           <ul class="cases" data-part="tests"></ul><button type="button" class="button light" data-all hidden></button></section>
         <section class="block" id="needs"><h2>Требования</h2><ul class="needs" data-part="needs"></ul></section>
         <section class="block" id="bugs"><h2>Дефекты</h2><ul class="bugs" data-part="bugs"></ul></section>
-        <section class="block again"><div><h2>Запустить проверку</h2><p>Выполните команду в папке проекта. Результаты появятся здесь сами.</p></div>
+        <section class="block again"><div><h2>Запустить проверку</h2><p>Нажмите «Запустить автотесты» вверху страницы или выполните команду в папке проекта.</p></div>
           <code>${COMMAND}</code><button type="button" class="button" data-copy>Скопировать</button></section>
       </div>
       <div class="chart-tip" role="tooltip" hidden></div>`,
@@ -171,7 +178,7 @@ export function adminPage() {
         document.getElementById("tests").scrollIntoView({ behavior: calm ? "auto" : "smooth" });
         root.querySelector("[data-only]").focus({ preventScroll: true });
       };
-      let data = null, text = "", cubes = "", filter = "all", all = false;
+      let run = { running: false, error: "" }, data = null, text = "", cubes = "", filter = "all", all = false;
 
       const choose = (value) => {
         filter = value;
@@ -190,9 +197,41 @@ export function adminPage() {
         more.hidden = list.length <= SHORT;
         more.textContent = all ? "Свернуть" : `Показать все ${list.length}`;
       };
+      /** Верх страницы: состояние проверки и кнопка запуска. */
+      function top() {
+        const focused = part("top").contains(document.activeElement) && document.activeElement;
+        const back = focused && (focused.dataset.jump ? `[data-jump=${focused.dataset.jump}]` : "[data-run]");
+        part("top").innerHTML = data ? drawTop(data, run)
+          : html`<h1>Мониторинг</h1><p>${run.running ? "Готовим проверку. Результаты появятся здесь сами." : "Результатов пока нет."}</p>${drawRun(run)}`;
+        if (back) part("top").querySelector(back)?.focus({ preventScroll: true });
+      }
+      function setRun(next) {
+        if (!root.isConnected || next.running === run.running && next.error === run.error) return;
+        run = next;
+        top();
+      }
+      let asked = 0; // ответ, отправленный до нажатия, не должен вернуть кнопку назад
+      async function loadRun() {
+        const turn = asked;
+        try {
+          const next = await api("GET", "/autotests");
+          if (turn === asked) setRun({ ...next, error: next.error || (next.running ? "" : run.error) });
+        } catch { /* сервер выключен: результаты всё равно видны, а об ошибке скажем при нажатии */ }
+      }
+      async function start() {
+        if (run.running) return;
+        asked += 1;
+        setRun({ running: true, error: "" });
+        try {
+          await api("POST", "/autotests");
+        } catch (error) {
+          setRun({ running: error.status === 409, error: error.status === 409 ? "" : error.message });
+        }
+        asked += 1;
+      }
       function draw() {
         root.querySelector("[data-body]").hidden = false;
-        part("top").innerHTML = drawTop(data);
+        top();
         part("tiles").innerHTML = drawTiles(data);
         plot("sections", sections(data.tests), 94, (block, item) => block ? openTest(block.open) : openSection(item.section));
         plot("runs", runs(data.history), 62);
@@ -222,13 +261,17 @@ export function adminPage() {
           tip.hidden = true;
           draw();
         } catch {
-          if (!data && root.isConnected) part("top").innerHTML = html`<h1>Мониторинг</h1><p>Результатов пока нет. Запустите автотесты в папке проекта:</p><p><code>${COMMAND}</code></p>`;
+          if (!data && root.isConnected) top();
         }
       }
       load();
+      loadRun();
       const timer = setInterval(() => {
         if (!root.isConnected) clearInterval(timer);
-        else if (!document.hidden) load();
+        else if (!document.hidden) {
+          load();
+          loadRun();
+        }
       }, 2000);
 
       root.addEventListener("change", ({ target }) => {
@@ -241,6 +284,7 @@ export function adminPage() {
         if (id) open[target.open ? "add" : "delete"](id);
       }, true);
       root.addEventListener("click", async ({ target }) => {
+        if (target.closest("[data-run]")) start();
         const id = target.closest("[data-open]")?.dataset.open;
         if (id) openTest(id);
         if (target.closest("[data-only]")) {

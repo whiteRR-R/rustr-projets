@@ -1,7 +1,7 @@
 {
  "status": "done",
- "date": "2026-12-26T17:29:27+05:00",
- "seconds": 116.5,
+ "date": "2026-12-26T22:24:28+05:00",
+ "seconds": 119.1,
  "tests": [
   {
    "id": "ACC-01",
@@ -18,7 +18,7 @@
    "expected": "После входа открыт профиль, в меню имя",
    "file": "tests/test_account.py",
    "result": "passed",
-   "seconds": 14.32,
+   "seconds": 15.03,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -35,7 +35,7 @@
    "expected": "Ошибка «Аккаунт с таким email уже есть»",
    "file": "tests/test_account.py",
    "result": "passed",
-   "seconds": 2.85,
+   "seconds": 2.95,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -52,7 +52,7 @@
    "expected": "Ошибка «Неверный email или пароль.», входа нет",
    "file": "tests/test_account.py",
    "result": "passed",
-   "seconds": 2.42,
+   "seconds": 3.04,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -69,7 +69,7 @@
    "expected": "Имя в поле имени, email не изменился",
    "file": "tests/test_account.py",
    "result": "passed",
-   "seconds": 0.95,
+   "seconds": 1.06,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -86,7 +86,7 @@
    "expected": "Форма остаётся регистрацией",
    "file": "tests/test_account.py",
    "result": "passed",
-   "seconds": 0.94,
+   "seconds": 1.05,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -104,7 +104,7 @@
    "expected": "Лампа в избранном, адрес в профиле",
    "file": "tests/test_account.py",
    "result": "passed",
-   "seconds": 3.47,
+   "seconds": 3.81,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -122,7 +122,7 @@
    "expected": "Одна колонка, итог 67 900 ₸ с доставкой",
    "file": "tests/test_catalog.py",
    "result": "passed",
-   "seconds": 1.62,
+   "seconds": 1.46,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -138,7 +138,7 @@
    "expected": "1 и 10 приняты, 0 и 11 отклонены",
    "file": "tests/test_catalog.py",
    "result": "passed",
-   "seconds": 1.27,
+   "seconds": 1.08,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -156,7 +156,7 @@
    "expected": "Ошибка «На складе осталось 2 шт.», в корзине 2",
    "file": "tests/test_catalog.py",
    "result": "passed",
-   "seconds": 1.46,
+   "seconds": 1.56,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -173,7 +173,7 @@
    "expected": "В списке один товар: Камера",
    "file": "tests/test_catalog.py",
    "result": "passed",
-   "seconds": 0.66,
+   "seconds": 0.7,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -190,7 +190,7 @@
    "expected": "Сообщение «Ничего не нашлось», карточек нет",
    "file": "tests/test_catalog.py",
    "result": "passed",
-   "seconds": 0.66,
+   "seconds": 0.72,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -208,7 +208,7 @@
    "expected": "По-прежнему показаны 4 товара из 12",
    "file": "tests/test_catalog.py",
    "result": "passed",
-   "seconds": 0.83,
+   "seconds": 0.89,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -225,7 +225,7 @@
    "expected": "Принят только первый телефон и первый email",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 0.47,
+   "seconds": 0.34,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -241,7 +241,7 @@
    "expected": "Приняты 2 и 50",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 0.46,
+   "seconds": 0.32,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -258,7 +258,7 @@
    "expected": "Ошибки у имени, телефона, email и адреса, заказ не создан",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 2.04,
+   "seconds": 1.63,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -276,7 +276,7 @@
    "expected": "«Оплачено!», со склада списана 1 колонка",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 3.85,
+   "seconds": 3.59,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -294,7 +294,7 @@
    "expected": "Сначала отказ и склад не тронут, потом «Оплачено!»",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 4.9,
+   "seconds": 5.16,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -311,7 +311,7 @@
    "expected": "Прошла одна оплата, товар списан один раз",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 3.75,
+   "seconds": 3.5,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -345,7 +345,7 @@
    "expected": "Открывается страница заказа, а не оплата",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 3.31,
+   "seconds": 3.1,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -362,7 +362,7 @@
    "expected": "Ошибка «Срок карты истёк.», оплаты нет",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 1.92,
+   "seconds": 1.78,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -379,7 +379,7 @@
    "expected": "Одно списание, со склада ушла одна колонка",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 2.96,
+   "seconds": 2.79,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -397,7 +397,7 @@
    "expected": "Вторая оплата отклонена, списание одно",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 6.28,
+   "seconds": 6.05,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -416,7 +416,7 @@
    "expected": "Банк получил только один из двух платежей, в итоге списание одно",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 4.73,
+   "seconds": 4.6,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -434,7 +434,7 @@
    "expected": "1 покупка, 19 отказов, остаток 0",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 1.98,
+   "seconds": 1.88,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -451,7 +451,7 @@
    "expected": "1 оплата, 9 отказов, списано 3 мыши",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 1.12,
+   "seconds": 1.15,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -468,7 +468,7 @@
    "expected": "Ошибка у номера карты и на странице, и на сервере, оплаты нет",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 1.87,
+   "seconds": 1.69,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -485,7 +485,7 @@
    "expected": "Прошлый месяц отклонён, текущий принят",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 3.36,
+   "seconds": 3.32,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -503,7 +503,7 @@
    "expected": "После каждого отказа на складе 2, другой покупатель может их купить",
    "file": "tests/test_payment.py",
    "result": "passed",
-   "seconds": 6.45,
+   "seconds": 6.18,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -520,7 +520,7 @@
    "expected": "Скидка 11 990 ₸, итог 110 910 ₸",
    "file": "tests/test_catalog.py",
    "result": "passed",
-   "seconds": 1.67,
+   "seconds": 1.84,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -537,7 +537,7 @@
    "expected": "Сообщение «Такого промокода нет», сумма прежняя",
    "file": "tests/test_catalog.py",
    "result": "passed",
-   "seconds": 1.63,
+   "seconds": 1.73,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -553,7 +553,7 @@
    "expected": "0 ₸ и 10 000 ₸",
    "file": "tests/test_catalog.py",
    "result": "passed",
-   "seconds": 0.31,
+   "seconds": 0.32,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -571,7 +571,7 @@
    "expected": "Нет ни пароля, ни полного номера карты",
    "file": "tests/test_account.py",
    "result": "passed",
-   "seconds": 4.3,
+   "seconds": 4.59,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -588,7 +588,7 @@
    "expected": "Имя показано как текст, код не сработал",
    "file": "tests/test_account.py",
    "result": "passed",
-   "seconds": 2.04,
+   "seconds": 2.33,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -606,7 +606,7 @@
    "expected": "«Такой страницы нет»",
    "file": "tests/test_account.py",
    "result": "passed",
-   "seconds": 3.49,
+   "seconds": 3.73,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -622,7 +622,7 @@
    "expected": "3 000 ₸ и 0 ₸",
    "file": "tests/test_catalog.py",
    "result": "passed",
-   "seconds": 0.31,
+   "seconds": 0.34,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -638,7 +638,7 @@
    "expected": "После скидки 144 000 ₸, доставка платная, итог 147 000 ₸",
    "file": "tests/test_catalog.py",
    "result": "passed",
-   "seconds": 0.32,
+   "seconds": 0.33,
    "actual": "Совпал с ожидаемым"
   },
   {
@@ -654,7 +654,7 @@
    "expected": "Нигде нет прокрутки вбок",
    "file": "tests/test_account.py",
    "result": "failed",
-   "seconds": 10.43,
+   "seconds": 11.42,
    "actual": "Шире экрана: ['/catalog на 320']",
    "shot": "/monitoring/shots/UI-01.png"
   },
@@ -671,7 +671,7 @@
    "expected": "У каждой есть заголовок, ошибок JavaScript нет",
    "file": "tests/test_account.py",
    "result": "passed",
-   "seconds": 4.43,
+   "seconds": 4.97,
    "actual": "Совпал с ожидаемым"
   }
  ],
@@ -687,6 +687,12 @@
    "passed": 38,
    "failed": 1,
    "seconds": 116.5
+  },
+  {
+   "date": "2026-12-26T22:24:28+05:00",
+   "passed": 38,
+   "failed": 1,
+   "seconds": 119.1
   }
  ],
  "requirements": [
