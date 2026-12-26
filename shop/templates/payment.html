@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_parts.html" import brief, steps, summary %}
+{% block title %}Оплата заказа {{ order.id }}. Растр{% endblock %}
+{% block main %}
+{{ steps(3) }}
+<div class="payment grid" data-payment="{{ order.id }}" data-status="{{ order.status }}">
+  <div class="payment-plate">
+    <div class="card" data-card aria-hidden="true">
+      <div class="card-front">
+        <span class="card-bank">Учебный банк</span>
+        <svg class="card-chip" viewBox="0 0 48 36"><path fill="#fff" d="M0 0h48v36H0z"/><path stroke="#000" stroke-width="2" d="M0 12h16M0 24h16M32 12h16M32 24h16M16 0v36M32 0v36"/></svg>
+        <span class="card-number" data-card-number>0000 0000 0000 0000</span>
+        <span class="card-expiry" data-card-expiry>ММ/ГГ</span>
+      </div>
+      <div class="card-back"><i></i><span data-card-cvc>CVC</span></div>
+    </div>
+    <ol class="progress" data-progress data-testid="progress" hidden>
+      <li>Карта проверена, товар отложен</li>
+      <li>Ждём ответ банка</li>
+      <li>Заказ оплачен</li>
+    </ol>
+  </div>
+
+  <div class="payment-form">
+    <h1>Оплата</h1>
+    <p class="lead">Заказ {{ order.id }}, к оплате <strong data-testid="amount">{{ order.total|money }}</strong></p>
+    <form data-pay novalidate autocomplete="off">
+      <div class="fields">
+        <div class="field wide">
+          <label for="number">Номер карты</label>
+          <input id="number" name="number" inputmode="numeric" maxlength="19" autocomplete="off" placeholder="0000 0000 0000 0000" aria-describedby="number-error">
+          <p class="error" id="number-error" data-testid="number-error"></p>
+        </div>
+        <div class="field">
+          <label for="expiry">Срок действия</label>
+          <input id="expiry" name="expiry" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ММ/ГГ" aria-describedby="expiry-error">
+          <p class="error" id="expiry-error" data-testid="expiry-error"></p>
+        </div>
+        <div class="field">
+          <label for="cvc">CVC</label>
+          <input id="cvc" name="cvc" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="000" aria-describedby="cvc-error">
+          <p class="error" id="cvc-error" data-testid="cvc-error"></p>
+        </div>
+      </div>
+      <p class="message" role="alert" data-message data-testid="message"></p>
+      <button class="button" data-testid="pay">Оплатить {{ order.total|money }}</button>
+    </form>
+    <section class="test-cards">
+      <h2>Тестовые карты</h2>
+      <p>Настоящую карту не вводите: сайт её не примет.</p>
+      <ul>
+        {% for number, (label, reason) in test_cards.items() %}
+        <li><button type="button" class="link" data-test-card="{{ number }}">{{ number[:4] }} {{ number[4:8] }} {{ number[8:12] }} {{ number[12:] }}</button><span>{{ label }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

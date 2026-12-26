@@ -1,0 +1,45 @@
+{# Повторяющиеся части страниц. #}
+{% from "_art.html" import art %}
+
+{% macro stepper(value, max, label, id="", testid="quantity") -%}
+<span class="stepper" data-stepper>
+  <button type="button" data-step="-1" aria-label="Меньше">−</button>
+  <input {% if id %}id="{{ id }}"{% endif %} type="number" min="1" max="{{ max }}" value="{{ value }}" inputmode="numeric" aria-label="{{ label }}" data-quantity data-testid="{{ testid }}">
+  <button type="button" data-step="1" aria-label="Больше">+</button>
+</span>
+{%- endmacro %}
+
+{% macro steps(current) -%}
+<ol class="steps grid" aria-label="Шаги покупки">
+  {% for name in ["Корзина", "Получатель", "Оплата"] %}
+  <li class="{{ 'done' if loop.index < current }}" {% if loop.index == current %}aria-current="step"{% endif %}><span>{{ loop.index }}</span>{{ name }}</li>
+  {% endfor %}
+</ol>
+{%- endmacro %}
+
+{% macro summary(sums) -%}
+<dl class="summary">
+  <div><dt>Товары</dt><dd data-sum="subtotal" data-testid="subtotal">{{ sums.subtotal|money }}</dd></div>
+  <div data-discount-row {{ "hidden" if not sums.discount }}><dt>Скидка 10&nbsp;%</dt><dd>−<span data-sum="discount" data-testid="discount">{{ sums.discount|money }}</span></dd></div>
+  <div><dt>Доставка</dt><dd data-sum="delivery" data-testid="delivery">{{ sums.delivery|money if sums.delivery else "Бесплатно" }}</dd></div>
+  <div class="total"><dt>Итого</dt><dd data-sum="total" data-testid="total">{{ sums.total|money }}</dd></div>
+</dl>
+{%- endmacro %}
+
+{% macro brief(items) -%}
+<ul class="brief">
+  {% for item in items %}
+  <li><span class="plate {{ item.plate }}">{{ art(item.slug) }}</span><span>{{ item.name }}<br><small>{{ item.quantity }}&nbsp;шт.</small></span><span>{{ (item.price * item.quantity)|money }}</span></li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
+{% macro tile(product) -%}
+<li data-testid="product">
+  <a href="{{ url_for('product_page', product_id=product.id) }}">
+    <span class="plate {{ product.plate }}">{{ art(product.slug) }}</span>
+    <span class="product-name" data-testid="product-name">{{ product.name }}</span>
+    <span class="product-price" data-testid="product-price">{{ product.price|money if product.stock else "Закончился" }}</span>
+  </a>
+</li>
+{%- endmacro %}

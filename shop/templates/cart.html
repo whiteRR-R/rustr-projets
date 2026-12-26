@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_art.html" import art %}
+{% from "_parts.html" import stepper, steps, summary %}
+{% block title %}Корзина. Растр{% endblock %}
+{% block main %}
+{% if cart["items"] %}
+{{ steps(1) }}
+<div class="page-head grid"><h1>Корзина</h1></div>
+<div class="grid columns">
+  <ul class="lines">
+    {% for item in cart["items"] %}
+    <li data-line="{{ item.product_id }}" data-testid="line">
+      <a class="plate {{ item.plate }}" href="{{ url_for('product_page', product_id=item.product_id) }}" tabindex="-1" aria-hidden="true">{{ art(item.slug) }}</a>
+      <div class="line-text">
+        <a href="{{ url_for('product_page', product_id=item.product_id) }}">{{ item.name }}</a>
+        <span>{{ item.price|money }} за штуку</span>
+      </div>
+      <strong data-line-sum data-testid="line-sum">{{ item.sum|money }}</strong>
+      <div class="line-actions">
+        {{ stepper(item.quantity, [item.stock, rules.MAX_QUANTITY]|min, "Количество: " ~ item.name, testid="line-quantity") }}
+        <button class="link" type="button" data-remove aria-label="Убрать: {{ item.name }}" data-testid="remove">Убрать</button>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <aside class="side panel">
+    <div class="free" data-free data-from="{{ rules.FREE_DELIVERY_FROM }}">
+      <p>{% if cart.to_free_delivery %}До бесплатной доставки {{ cart.to_free_delivery|money }}{% else %}Доставка бесплатная{% endif %}</p>
+      <progress max="{{ rules.FREE_DELIVERY_FROM }}" value="{{ rules.FREE_DELIVERY_FROM - cart.to_free_delivery }}" aria-label="До бесплатной доставки"></progress>
+    </div>
+    {{ summary(cart) }}
+    <form class="promo" data-promo {{ "hidden" if cart.discount }} novalidate>
+      <label for="promo">Промокод</label>
+      <input id="promo" autocomplete="off" data-testid="promo">
+      <button class="link" data-testid="apply-promo">Применить</button>
+    </form>
+    <p class="message" role="status" data-message data-testid="message"></p>
+    <a class="button" href="{{ url_for('checkout_page') }}" data-testid="checkout">Оформить заказ</a>
+  </aside>
+</div>
+{% else %}
+<div class="empty tall" data-testid="empty">
+  <h1>В корзине пусто</h1>
+  <p>Выберите предмет в каталоге, и он появится здесь.</p>
+  <a class="button" href="{{ url_for('catalog') }}">Открыть каталог</a>
+</div>
+{% endif %}
+{% endblock %}

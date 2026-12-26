@@ -1,0 +1,123 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Съёмка для шаблонов постера</title>
+<script type="module">
+  import * as THREE from "three";
+  import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+  import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+  import { build } from "/src/models.js";
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  const room = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  const paint = (color, roughness = 0.4) => new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.4 });
+  const add = (group, geometry, material, at = [0, 0, 0], turn = [0, 0, 0]) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...at);
+    mesh.rotation.set(...turn);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  };
+  function stage(reach, from) {
+    const scene = new THREE.Scene();
+    scene.environment = room;
+    scene.environmentIntensity = 0.7;
+    const light = new THREE.DirectionalLight("#fff", 2.5);
+    light.position.set(...from);
+    light.castShadow = true;
+    light.shadow.mapSize.set(8192, 8192);
+    light.shadow.radius = 5;
+    light.shadow.normalBias = 0.03;
+    Object.assign(light.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach });
+    scene.add(light);
+    return scene;
+  }
+
+  const shoot = (scene, camera, w, h) => { renderer.setSize(w, h, false); renderer.render(scene, camera); return renderer.domElement.toDataURL("image/png"); };
+  const paper = (scene, opacity, at, turn) => { const mesh = add(scene, new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity }), at, turn); mesh.castShadow = false; };
+
+  // A. Шары лежат на листе: ряд это раздел, шар это тест. Единица сцены равна шагу между шарами
+  {
+    const { tests } = await (await fetch("/monitoring/results.json")).json();
+    const groups = [...Map.groupBy(tests, (test) => test.section).values()].sort((a, b) => b.length - a.length);
+    const scene = stage(8, [-5, 6, 9]), ball = new THREE.SphereGeometry(0.42, 64, 48), dark = paint("#1b1c1f", 0.35), red = paint("#d92b1c", 0.3);
+    paper(scene, 0.28, [0, 0, 0]);
+    const spot = [4.2, -7.4];
+    groups.forEach((list, y) => list.map((test) => test.result === "failed").sort((a, b) => a - b).forEach((bad, x) =>
+      add(scene, ball, bad ? red : dark, bad ? [...spot, 0.42] : [x + 0.5, -y - 0.5, 0.42]).scale.setScalar(bad ? 1.35 : 1)));
+    const lens = new THREE.Group();
+    lens.position.set(...spot, 1.3);
+    add(lens, new THREE.TorusGeometry(1.06, 0.11, 24, 96), new THREE.MeshStandardMaterial({ color: "#c9ccd2", metalness: 1, roughness: 0.22 }));
+    add(lens, new THREE.CylinderGeometry(0.1, 0.1, 0.4, 32), new THREE.MeshStandardMaterial({ color: "#c9ccd2", metalness: 1, roughness: 0.22 }), [0.93, 0.93, 0], [0, 0, -Math.PI / 4]);
+    add(lens, new THREE.CapsuleGeometry(0.19, 1.7, 12, 32), dark, [1.75, 1.75, 0], [0, 0, -Math.PI / 4]);
+    scene.add(lens);
+    const camera = new THREE.OrthographicCamera(-0.2, 7.8, 0.2, -9.6, 0.1, 40);
+    camera.position.z = 20;
+    window.balls = shoot(scene, camera, 2400, 2940);
+  }
+
+  // B. Белый телефон с каталогом и лупа над дефектом
+  {
+    const scene = stage(6, [-3, 7, 8]);
+    const map = await new THREE.TextureLoader().loadAsync("/shots/catalog.png");
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 16;
+    const screen = new THREE.MeshBasicMaterial({ map, toneMapped: false });
+    const phone = new THREE.Group(), PW = 2.3, PH = PW * 680 / 320;
+    add(phone, new RoundedBoxGeometry(PW + 0.3, PH + 0.34, 0.34, 12, 0.16), paint("#f1f1ef", 0.5));
+    const round = (w, h, r) => {
+      const s = new THREE.Shape(), x = w / 2, y = h / 2;
+      s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0);
+      s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2); s.lineTo(-x + r, y);
+      s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5);
+      return new THREE.ShapeGeometry(s, 24);
+    };
+    add(phone, round(PW + 0.12, PH + 0.12, 0.2), new THREE.MeshStandardMaterial({ color: "#0c0d10", roughness: 0.3 }), [0, 0, 0.172]);
+    const glassy = round(PW, PH, 0.15), uv = glassy.attributes.uv, at = glassy.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, at.getX(i) / PW + 0.5, at.getY(i) / PH + 0.5);
+    add(phone, glassy, screen, [0, 0, 0.176]).castShadow = false;
+
+    // Метка «Нет в наличии» на снимке: центр в пикселях экрана 320 × 680
+    const spot = [282, 412], sx = (spot[0] / 320 - 0.5) * PW, sy = (0.5 - spot[1] / 680) * PH;
+    const lens = new THREE.Group(), R = 0.86, ZOOM = 1.75;
+    lens.position.set(sx + 0.2, sy, 0.95);
+    const disk = new THREE.CircleGeometry(R, 96), duv = disk.attributes.uv, dat = disk.attributes.position;
+    for (let i = 0; i < duv.count; i++) duv.setXY(i, spot[0] / 320 + dat.getX(i) / ZOOM / PW, 1 - spot[1] / 680 + dat.getY(i) / ZOOM / PH);
+    // За краем снимка рисуем край телефона
+    const view = new THREE.ShaderMaterial({ uniforms: { map: { value: map } }, vertexShader: "varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+      fragmentShader: "uniform sampler2D map; varying vec2 v; void main() { gl_FragColor = v.x > 1.026 ? vec4(.86, .86, .84, 1.) : v.x > 1. ? vec4(.004, .004, .005, 1.) : texture2D(map, v); \n#include <colorspace_fragment>\n }" });
+    add(lens, disk, view).castShadow = false;
+    add(lens, new THREE.TorusGeometry(R + 0.06, 0.11, 24, 96), paint("#16171a", 0.3));
+    add(lens, new THREE.CylinderGeometry(0.1, 0.1, 0.3, 32), new THREE.MeshStandardMaterial({ color: "#c9ccd2", metalness: 1, roughness: 0.25 }), [0.8, -0.8, 0], [0, 0, Math.PI / 4]);
+    add(lens, new THREE.CapsuleGeometry(0.16, 0.95, 12, 32), paint("#d92b1c"), [1.3, -1.3, 0], [0, 0, Math.PI / 4]);
+    phone.add(lens);
+    phone.rotation.set(-0.05, -0.3, 0.05);
+    scene.add(phone);
+
+    const camera = new THREE.PerspectiveCamera(22, 0.84, 0.1, 60);
+    camera.position.set(0.78, 0, 15.6);
+    window.phone = shoot(scene, camera, 2520, 3000);
+  }
+
+  // C. Коробка с белыми товарами, чёрный только один
+  {
+    const scene = stage(5, [-2.5, 8, 3.5]), white = "#f0f0ee";
+    paper(scene, 0.26, [0, -1.06, 0], [-Math.PI / 2, 0, 0]);
+    const box = build("parcel", "#fff", [["headphones", white], ["camera", white], ["speaker", "#17181b"], ["radio", white], ["lamp", white]]);
+    box.traverse(({ material }) => {
+      const hex = material?.color?.getHexString();
+      if (hex === "d9a066") material.color.set("#f2f1ee");
+      if (hex === "b9824c") material.color.set("#cfcdc8");
+    });
+    box.rotation.y = -0.38;
+    scene.add(box);
+    const camera = new THREE.PerspectiveCamera(24, 1.2, 0.1, 60);
+    camera.position.set(0, 1.9, 7.2);
+    camera.lookAt(0, 0.02, 0);
+    window.box = shoot(scene, camera, 3000, 2500);
+  }
+  window.ready = true;
+</script>

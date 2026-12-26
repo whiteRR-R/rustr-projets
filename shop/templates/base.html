@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Растр. Предметы для рабочего стола{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="header grid">
+    <a class="logo" href="{{ url_for('index') }}">Растр</a>
+    <nav aria-label="Главное меню">
+      <a href="{{ url_for('catalog') }}" {% if request.endpoint in ("catalog", "product_page") %}aria-current="page"{% endif %}>Каталог</a>
+      <a href="{{ url_for('orders_page') }}" {% if request.endpoint in ("orders_page", "order_page") %}aria-current="page"{% endif %}>Заказы</a>
+    </nav>
+    <a class="header-cart" href="{{ url_for('cart_page') }}" data-testid="cart-link">Корзина <span data-cart-count data-testid="cart-count">{{ cart.count }}</span></a>
+  </header>
+  <main id="main">{% block main %}{% endblock %}</main>
+  <footer class="footer grid">
+    <p>Растр</p>
+    <p>Доставка {{ rules.DELIVERY_PRICE|money }}, от {{ rules.FREE_DELIVERY_FROM|money }} бесплатно.</p>
+    <p>Учебный магазин. Заказы не выполняются, деньги не списываются.</p>
+  </footer>
+</body>
+</html>

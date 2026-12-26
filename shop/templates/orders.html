@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Заказы. Растр{% endblock %}
+{% block main %}
+{% if orders %}
+<div class="page-head grid"><h1>Заказы</h1></div>
+<ul class="orders">
+  {% for order in orders %}
+  <li><a class="grid" href="{{ url_for('order_page', order_id=order.id) }}" data-testid="order-row">
+    <strong>Заказ {{ order.id }}</strong><span>{{ order.address }}</span><span>{{ statuses[order.status] }}</span><span>{{ order.total|money }}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty tall">
+  <h1>Заказов пока нет</h1>
+  <p>Оформленные заказы появятся здесь. Отсюда же можно оплатить их позже.</p>
+  <a class="button" href="{{ url_for('catalog') }}">Открыть каталог</a>
+</div>
+{% endif %}
+{% endblock %}

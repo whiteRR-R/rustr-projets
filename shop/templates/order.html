@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_parts.html" import brief, summary %}
+{% block title %}Заказ {{ order.id }}. Растр{% endblock %}
+{% block main %}
+<div class="page-head grid">
+  <h1 data-testid="order-title">Заказ {{ order.id }}{{ " оплачен" if order.status == "paid" }}</h1>
+</div>
+<div class="grid columns">
+  <div class="order-info">
+    {% if order.status == "paid" %}
+    <p class="lead">Спасибо, {{ order.name }}. Заказ сохранён, но это учебный магазин, поэтому доставки не будет.</p>
+    {% else %}
+    <p class="lead">Заказ ещё не оплачен. Товар откладывается только в момент оплаты.</p>
+    <a class="button" href="{{ url_for('payment_page', order_id=order.id) }}">{{ "Следить за оплатой" if order.status == "processing" else "Оплатить " ~ order.total|money }}</a>
+    {% endif %}
+    <dl class="facts">
+      <div><dt>Статус</dt><dd data-testid="status">{{ statuses[order.status] }}</dd></div>
+      <div><dt>Получатель</dt><dd>{{ order.name }}</dd></div>
+      <div><dt>Телефон</dt><dd>{{ order.phone }}</dd></div>
+      <div><dt>Email</dt><dd>{{ order.email }}</dd></div>
+      <div><dt>Адрес</dt><dd>{{ order.address }}</dd></div>
+    </dl>
+    {% if order.payments %}
+    <h2>Платежи</h2>
+    <table class="payments" data-testid="payments">
+      <thead><tr><th>Карта</th><th>Сумма</th><th>Ответ банка</th></tr></thead>
+      <tbody>
+        {% for payment in order.payments %}
+        <tr><td>…{{ payment.last4 }}</td><td>{{ payment.amount|money }}</td><td>{{ payment.reason or {"paid": "Оплачено", "processing": "Ждём ответ"}[payment.status] }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+  <aside class="side panel">
+    {{ brief(order["items"]) }}
+    {{ summary(order) }}
+  </aside>
+</div>
+{% endblock %}

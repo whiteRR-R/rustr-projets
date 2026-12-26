@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Ошибка {{ status }}. Растр{% endblock %}
+{% block main %}
+<div class="empty tall">
+  <h1>{{ message }}</h1>
+  <p>Вернитесь в каталог и выберите предмет там.</p>
+  <a class="button" href="{{ url_for('catalog') }}">Открыть каталог</a>
+</div>
+{% endblock %}

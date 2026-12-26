@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_art.html" import art %}
+{% from "_parts.html" import stepper, tile %}
+{% block title %}{{ product.name }}. Растр{% endblock %}
+{% block main %}
+<article>
+  <div class="product grid">
+    <div class="product-plate plate {{ product.plate }}">{{ art(product.slug) }}</div>
+    <div class="product-info">
+      <a class="back" href="{{ url_for('catalog', category=product.category) }}">{{ product.category }}</a>
+      <h1>{{ product.name }}</h1>
+      <p class="lead">{{ product.description }}</p>
+      <div class="offer">
+        <p class="price" data-testid="price">{{ product.price|money }}</p>
+        <p class="stock" data-testid="stock">{% if product.stock %}На складе {{ product.stock }}&nbsp;шт.{% else %}Закончился{% endif %}</p>
+      </div>
+      {% if product.stock %}
+      <form class="buy" data-add="{{ product.id }}" novalidate>
+        {{ stepper(1, [product.stock, rules.MAX_QUANTITY]|min, "Количество") }}
+        <button class="button" data-testid="add">Добавить в корзину</button>
+      </form>
+      <p class="message" role="status" data-message data-testid="message"></p>
+      {% else %}
+      <a class="button" href="{{ url_for('catalog') }}">Выбрать другой предмет</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <section class="details grid">
+    <h2>Как устроено</h2>
+    <p>{{ product.details }}</p>
+    <dl>
+      {% for label, value in [("Размер", product.size), ("Вес", product.weight), ("Материал", product.material), ("В комплекте", product.kit)] %}
+      <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+      {% endfor %}
+    </dl>
+  </section>
+</article>
+
+<section class="related">
+  <h2>Рядом на столе</h2>
+  <ul class="products">{% for item in related %}{{ tile(item) }}{% endfor %}</ul>
+</section>
+{% endblock %}

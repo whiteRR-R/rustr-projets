@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_parts.html" import brief, steps, summary %}
+{% block title %}Оформление заказа. Растр{% endblock %}
+{% macro field(name, label, type, complete, placeholder) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" autocomplete="{{ complete }}" placeholder="{{ placeholder }}" aria-describedby="{{ name }}-error">
+  <p class="error" id="{{ name }}-error" data-testid="{{ name }}-error"></p>
+</div>
+{% endmacro %}
+{% block main %}
+{{ steps(2) }}
+<div class="page-head grid"><h1>Оформление заказа</h1></div>
+<div class="grid columns">
+  <form class="form" data-form="/api/orders" novalidate>
+    <fieldset>
+      <legend>Кто получит</legend>
+      <div class="fields">
+        {{ field("name", "Имя", "text", "name", "Анна Ким") }}
+        {{ field("phone", "Телефон", "tel", "tel", "+7 700 123 45 67") }}
+        {{ field("email", "Email", "email", "email", "name@example.com") }}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Куда доставить</legend>
+      <div class="fields">{{ field("address", "Город, улица, дом, квартира", "text", "street-address", "Астана, проспект Мира, 1, кв. 5") }}</div>
+    </fieldset>
+    <p class="message" role="alert" data-message data-testid="message"></p>
+    <button class="button" data-testid="order">Перейти к оплате</button>
+  </form>
+  <aside class="side panel">
+    {{ brief(cart["items"]) }}
+    {{ summary(cart) }}
+    <a href="{{ url_for('cart_page') }}">Изменить корзину</a>
+  </aside>
+</div>
+{% endblock %}

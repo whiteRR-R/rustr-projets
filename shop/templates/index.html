@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_art.html" import art %}
+{% block main %}
+<section class="hero grid">
+  <div class="hero-text">
+    <h1>Предметы для рабочего стола</h1>
+    <div>
+      <p>Лампы, часы, письменные принадлежности. Ничего лишнего ни в вещах, ни на столе.</p>
+      <a class="button" href="{{ url_for('catalog') }}">Открыть каталог</a>
+    </div>
+  </div>
+  <a class="hero-plate" href="{{ url_for('product_page', product_id=1) }}" aria-label="Настенные часы">{{ art("clock", live=True) }}</a>
+</section>
+
+<section class="covers" aria-label="Категории">
+  {% for category, items in covers.items() %}
+  {% set cover = {"Время": "timer", "Свет": "lamp", "Письмо": "pen", "Порядок": "stapler"}[category] %}
+  <a class="cover plate {{ (items|selectattr('slug', 'equalto', cover)|first).plate }}" href="{{ url_for('catalog', category=category) }}">
+    <strong>{{ category }}</strong>
+    <span>{{ items|length|plural("предмет", "предмета", "предметов") }}</span>
+    {{ art(cover) }}
+  </a>
+  {% endfor %}
+</section>
+
+<section class="feature grid">
+  <div class="feature-plate">{{ art(feature.slug) }}</div>
+  <div class="feature-text">
+    <h2>{{ feature.name }}</h2>
+    <p>{{ feature.description }}</p>
+    <p>{{ feature.price|money }}</p>
+    <a class="button light" href="{{ url_for('product_page', product_id=feature.id) }}">Посмотреть лампу</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,61 @@
+{# Рисунки товаров: простая геометрия в трёх цветах, поле 400 × 400. #}
+{% macro art(slug, live=False) -%}
+<svg viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+{%- if slug == "clock" %}
+  <circle cx="200" cy="200" r="150" fill="#fff"/>
+  {%- for i in range(60) %}
+  <rect x="{{ 194 if i % 5 == 0 else 198.5 }}" y="60" width="{{ 12 if i % 5 == 0 else 3 }}" height="{{ 34 if i % 5 == 0 else 12 }}" transform="rotate({{ i * 6 }} 200 200)"/>
+  {%- endfor %}
+  <rect {% if live %}data-hand="hour" {% endif %}x="192" y="112" width="16" height="116" transform="rotate(304 200 200)"/>
+  <rect {% if live %}data-hand="minute" {% endif %}x="194" y="66" width="12" height="162" transform="rotate(48 200 200)"/>
+  <g {% if live %}data-hand="second" {% endif %}transform="rotate(180 200 200)" fill="#e2001a"><rect x="198" y="104" width="4" height="138"/><circle cx="200" cy="104" r="13"/></g>
+{%- elif slug == "lamp" %}
+  <rect x="90" y="326" width="140" height="14"/>
+  <path d="M154 326 118 190 262 96" fill="none" stroke="#000" stroke-width="10"/>
+  <circle cx="118" cy="190" r="13"/>
+  <g transform="translate(262 96) rotate(-32)"><circle cx="0" cy="62" r="30" fill="#fff"/><path d="M-22 -20h44v24l52 58H-74l52 -58z" fill="#e2001a"/></g>
+{%- elif slug == "pencils" %}
+  {%- for x, body in [(110, "#000"), (178, "#e2001a"), (246, "#fff")] %}
+  <path d="M{{ x }} 122h44v218h-44z" fill="{{ body }}"/>
+  <path d="M{{ x }} 122 {{ x + 22 }} 56 {{ x + 44 }} 122z" fill="#c9c9c9"/>
+  <path d="M{{ x + 14 }} 80 {{ x + 22 }} 56 {{ x + 30 }} 80z"/>
+  {%- endfor %}
+{%- elif slug == "scissors" %}
+  <g fill="#fff"><path d="M184 220 254 46 266 62 212 232z"/><path d="M216 220 146 46 134 62 188 232z"/></g>
+  <g fill="none" stroke="#e2001a" stroke-width="20"><ellipse cx="150" cy="296" rx="36" ry="48" transform="rotate(24 150 296)"/><ellipse cx="250" cy="296" rx="36" ry="48" transform="rotate(-24 250 296)"/><path d="M190 218 172 254M210 218 228 254"/></g>
+  <circle cx="200" cy="196" r="7"/>
+{%- elif slug == "notebook" %}
+  <rect x="98" y="60" width="204" height="280"/>
+  <rect x="116" y="60" width="186" height="280" fill="#fff"/>
+  <path d="{% for i in range(1, 9) %}M{{ 116 + i * 20.67 }} 60v280{% endfor %}{% for i in range(1, 14) %}M116 {{ 60 + i * 20 }}h186{% endfor %}" stroke="#c9c9c9" stroke-width="1.5"/>
+  <rect x="264" y="60" width="10" height="312"/>
+{%- elif slug == "cone" %}
+  <rect x="197" y="0" width="6" height="132" fill="#fff"/>
+  <rect x="184" y="118" width="32" height="26" fill="#fff"/>
+  <path d="M184 144h32l104 110H80z" fill="#e2001a"/>
+  <path d="M150 254a50 50 0 0 0 100 0z" fill="#fff"/>
+{%- elif slug == "ruler" %}
+  <g transform="rotate(-45 200 200)"><rect x="10" y="164" width="380" height="72" fill="#fff"/>
+  {%- for i in range(0, 37) %}<rect x="{{ 10 + i * 10.4 }}" y="164" width="2.5" height="{{ 38 if i % 10 == 0 else 26 if i % 5 == 0 else 15 }}"/>{% endfor %}
+  <circle cx="366" cy="214" r="9" fill="#e2001a"/></g>
+{%- elif slug == "cup" %}
+  <path d="M150 74h16v130h-16z"/><path d="M190 46h22v160h-22z" fill="#e2001a"/><path d="M236 92h12v110h-12z" fill="#fff"/>
+  <rect x="120" y="172" width="160" height="150"/><rect x="120" y="322" width="160" height="18" fill="#c9c9c9"/>
+{%- elif slug == "timer" %}
+  <circle cx="200" cy="200" r="140" fill="#fff"/>
+  <path d="M200 200V84a116 116 0 0 1 100.5 174z" fill="#e2001a"/>
+  {%- for i in range(12) %}<rect x="197" y="66" width="6" height="16" transform="rotate({{ i * 30 }} 200 200)"/>{% endfor %}
+  <circle cx="200" cy="200" r="34"/><rect x="195" y="170" width="10" height="26" fill="#fff"/>
+{%- elif slug == "stapler" %}
+  <rect x="60" y="284" width="280" height="22"/>
+  <path d="M84 262h238v14H84z" fill="#fff"/>
+  <path d="M74 252V212Q74 196 92 192L304 146Q340 142 340 176V188z"/>
+  <circle cx="98" cy="262" r="20" fill="#fff"/>
+{%- elif slug == "pen" %}
+  <g transform="rotate(32 200 200)"><rect x="184" y="70" width="32" height="200"/><rect x="192" y="44" width="16" height="26" fill="#e2001a"/><path d="M184 270h32l-12 62h-8z" fill="#fff"/><rect x="196" y="332" width="8" height="12"/><rect x="216" y="78" width="9" height="92" fill="#e2001a"/></g>
+{%- elif slug == "tray" %}
+  <path d="M96 176h208l44 92H52z" fill="#fff"/><path d="M116 156h168l34 92H82z" fill="#c9c9c9"/>
+  <path d="M52 228h20v48h256v-48h20v68H52z"/><rect x="164" y="276" width="72" height="20" fill="#e2001a"/>
+{%- endif %}
+</svg>
+{%- endmacro %}

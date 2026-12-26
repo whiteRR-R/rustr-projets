@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Съёмка карточек</title>
+<script type="module">
+  import "@fontsource-variable/golos-text";
+  import { COLORS } from "/src/data.js";
+  const PRODUCTS = await (await fetch("/api/catalog/products")).json();
+  import { DETAILS } from "/src/details.js";
+  import { photographer } from "/src/viewer.js";
+  await document.fonts.load("700 20px 'Golos Text Variable'", "10:08");
+  const shoot = photographer(640);
+  const photos = {};
+  for (const { id, colors } of PRODUCTS) for (const color of colors) {
+    photos[`${id}-${color}`] = shoot(id, COLORS[color].paint);
+    DETAILS[id].parts.forEach(({ shot }, i) => { photos[`details/${id}-${color}-${i}`] = shoot(id, COLORS[color].paint, shot); });
+  }
+  window.photos = photos;
+</script>

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_parts.html" import tile %}
+{% set heading = filters.category if filters.category in categories else "Каталог" %}
+{% block title %}{{ heading }}. Растр{% endblock %}
+{% block main %}
+<div class="page-head grid">
+  <h1>{{ heading }}</h1>
+  <p data-testid="count">{{ products|length|plural("предмет", "предмета", "предметов") }}</p>
+</div>
+<form class="filters grid" action="{{ url_for('catalog') }}" data-filters>
+  <fieldset>
+    <legend class="hidden">Категория</legend>
+    <label><input type="radio" name="category" value="" {{ "checked" if not filters.category }}><span>Все</span></label>
+    {% for name in categories %}
+    <label><input type="radio" name="category" value="{{ name }}" {{ "checked" if filters.category == name }}><span>{{ name }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <label class="search"><span class="hidden">Поиск по названию</span><input type="search" name="q" value="{{ filters.q }}" maxlength="100" placeholder="Найти предмет" data-testid="search"></label>
+  <label class="sort"><span class="hidden">Сортировка</span>
+    <select name="sort" data-testid="sort">
+      {% for value, label in [("default", "По порядку"), ("price_asc", "Сначала дешёвые"), ("price_desc", "Сначала дорогие")] %}
+      <option value="{{ value }}" {{ "selected" if filters.sort == value }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button class="show">Показать</button>
+</form>
+{% if products %}
+<ul class="products">{% for product in products %}{{ tile(product) }}{% endfor %}</ul>
+{% else %}
+<div class="empty" data-testid="empty">
+  <h2>Ничего не нашлось</h2>
+  <p>Проверьте написание или выберите другую категорию.</p>
+  <a class="button" href="{{ url_for('catalog') }}">Показать все предметы</a>
+</div>
+{% endif %}
+{% endblock %}
