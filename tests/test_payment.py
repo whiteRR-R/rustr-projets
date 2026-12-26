@@ -1,5 +1,7 @@
 """Оформление и оплата, в том числе гонка запросов."""
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from time import monotonic, sleep
 
 import pytest
 from conftest import at_once
@@ -252,3 +254,24 @@ def test_decline_stock(shop, store, buyer):
     person = buyer()
     answer = person.pay(person.order("watch", "green", 2))
     assert answer.status_code == 200, f"Другой покупатель получил {answer.status_code}: {answer.text}"
+
+
+@case(id="PAY-15", title="Повтор оплаты при долгом ответе банка", section="Оплата", req="R6", kind="Негативный", method="Гонка запросов",
+      steps=["Задержать ответ банка на 5 секунд", "Повторить платёж во время обработки"], expected="Повтор получает 409, одна оплата и одно списание")
+def test_slow_bank_retry(buyer, store):
+    store.bank(5)
+    person = buyer()
+    number = person.order("speaker", "red")
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(person.pay, number)
+        deadline = monotonic() + 4
+        while not store.payments("processing"):
+            if monotonic() >= deadline:
+                pytest.fail("Первый платёж не перешёл в обработку")
+            sleep(0.05)
+        retry = person.pay(number)
+        assert retry.status_code == 409
+        assert store.payments("processing") == 1
+        assert first.result().status_code == 200
+    assert store.sql("SELECT status FROM payments") == [("paid",)]
+    assert store.sold() == {"speaker": 1}

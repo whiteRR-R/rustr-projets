@@ -2,6 +2,7 @@
 from urllib.parse import urlparse
 
 import pytest
+from conftest import URL
 from playwright.sync_api import expect
 
 case = pytest.mark.case
@@ -144,3 +145,132 @@ def test_smoke(shop):
     for path in ("/", "/catalog", "/product/camera", "/favorites", "/delivery", "/contacts", "/cart", "/orders", "/login"):
         expect(shop.open(path).locator("main h1").first).to_be_visible()
     assert not shop.page.errors, f"Ошибки: {shop.page.errors}"
+
+
+@case(id="ACC-07", title="Один email регистрируют в двух вкладках", section="Аккаунт", req="R8", kind="Негативный", method="Гонка запросов",
+      steps=["Заполнить две формы с одним email", "Отправить оба запроса одновременно"], expected="Один аккаунт, во второй вкладке ошибка email")
+def test_register_race(shop, store):
+    pages = [shop.page, shop.context.new_page()]
+    pending = []
+    endpoint = "**/api/account/register"
+    # Обе формы должны отправить запрос до того, как сервер ответит первой вкладке.
+    for page in pages:
+        page.goto(f"{URL}/register")
+        page.fill("#name", "Айжан Тестова")
+        page.fill("#email", "race@example.com")
+        page.fill("#password", "test-pass")
+        page.route(endpoint, lambda route: pending.append(route))
+        with page.expect_request(endpoint):
+            page.locator("main [type=submit]").click()
+    with pages[0].expect_response(endpoint) as first, pages[1].expect_response(endpoint) as second:
+        for route in pending:
+            route.continue_()
+    codes = [first.value.status, second.value.status]
+    assert sorted(codes) == [201, 409]
+    expect(pages[codes.index(409)].locator("#email-error")).to_contain_text("уже есть")
+    assert store.sql("SELECT email FROM users") == [("race@example.com",)]
+
+
+@case(id="ACC-08", title="Пароль из 7 и 8 символов", section="Аккаунт", req="R5", kind="Негативный", method="Граничные значения",
+      steps=["Отправить форму с 7 символами", "Дополнить пароль до 8 и повторить"], expected="Ошибка при 7, успешная регистрация при 8")
+def test_password_length(shop):
+    shop.register(password="abcdef1")
+    expect(shop.page.locator("#password-error")).to_contain_text("8 символов")
+    assert not shop.data()["users"]
+    shop.fill(password="abcdef12")
+    shop.submit()
+    shop.page.wait_for_url("**/account")
+    assert len(shop.data()["users"]) == 1
+
+
+@case(id="ACC-09", title="Профиль гостя ведёт на вход", section="Аккаунт", req="R8", kind="Негативный", method="Состояния и переходы",
+      steps=["Открыть профиль без входа"], expected="Открыта форма входа с возвратом в профиль")
+def test_guest_profile(shop):
+    page = shop.open("/account")
+    page.wait_for_url("**/login?next=/account")
+    expect(page.locator("#email")).to_be_visible()
+
+
+@case(id="ACC-10", title="После выхода заказы скрыты", section="Аккаунт", req="R10", kind="Негативный", method="Состояния и переходы",
+      steps=["Создать заказ в аккаунте", "Выйти и открыть заказы"], expected="Список пуст, заказ по номеру недоступен")
+def test_orders_after_logout(shop):
+    shop.register()
+    shop.page.wait_for_url("**/account")
+    number = shop.order()
+    page = shop.open("/orders")
+    expect(page.locator("[data-order]")).to_have_count(1)
+    shop.open("/account")
+    page.locator("[data-logout]").click()
+    expect(page.locator("[data-tool=user] span")).to_have_text("Войти")
+    shop.open("/orders")
+    expect(page.locator("[data-list]")).to_be_visible()
+    expect(page.locator("[data-order]")).to_have_count(0)
+    assert not shop.data()["orders"]
+    assert shop.context.request.get(f"{URL}/api/orders/{number}").status == 404
+
+
+@case(id="ACC-11", title="Повтор заказа сохраняет состав", section="Аккаунт", req="R2", kind="Позитивный", method="Сценарий покупателя",
+      steps=["Оплатить лампу и две колонки", "Повторить заказ"], expected="В корзине совпадают товары, цвета и количество")
+def test_repeat_order(shop):
+    def lines(items):
+        return sorted((item["id"], item["color"], item["quantity"]) for item in items)
+
+    page = shop.open("/product/lamp")
+    with page.expect_response("**/api/cart/items"):
+        page.locator(".panel [data-buy]").click()
+    number = shop.order(quantity=2)
+    shop.card("4242")
+    page.locator("[data-pay]").click()
+    page.wait_for_url(f"**/order/{number}")
+    before = shop.data()
+    assert not before["cart"]
+    original = lines(before["orders"][0]["items"])
+    assert len(original) == 2
+    page.locator("[data-repeat]").click()
+    page.wait_for_url("**/cart")
+    assert lines(shop.data()["cart"]) == original
+
+
+@case(id="UI-03", title="Вход и покупка с клавиатуры", section="Экраны", req="R8", kind="Позитивный", method="Сценарий покупателя",
+      steps=["Войти с клавиатуры", "Добавить товар, оформить и оплатить без мыши"], expected="Заказ оплачен")
+def test_keyboard_purchase(shop):
+    page = shop.page
+
+    def tab_to(selector):
+        for _ in range(80):
+            if page.evaluate("(selector) => document.activeElement.matches(selector)", selector):
+                return
+            page.keyboard.press("Tab")
+        pytest.fail(f"Клавиша Tab не привела к {selector}")
+
+    def activate(selector):
+        tab_to(selector)
+        page.keyboard.press("Enter")
+
+    shop.register(password="abcdef12")
+    page.wait_for_url("**/account")
+    page.locator("[data-logout]").click()
+    expect(page.locator("[data-tool=user] span")).to_have_text("Войти")
+    shop.open("/login")
+    page.locator("#email").wait_for()
+    tab_to("#email")
+    page.keyboard.type("new@example.com")
+    tab_to("#password")
+    page.keyboard.type("abcdef12")
+    page.keyboard.press("Enter")
+    page.wait_for_url("**/account")
+    activate(".cart-link")
+    page.wait_for_url("**/cart")
+    activate("main [data-add]")
+    page.locator('[href="/checkout"]').wait_for()
+    activate('[href="/checkout"]')
+    tab_to("#address")
+    page.keyboard.type("Test street 123")
+    tab_to("#phone")
+    page.keyboard.type("+77001234567")
+    activate("main [type=submit]")
+    page.wait_for_url("**/pay/*")
+    activate('[data-card-number$="4242"]')
+    activate("[data-pay]")
+    page.wait_for_url("**/order/*")
+    assert shop.data()["orders"][0]["status"] == "paid"
