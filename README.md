@@ -7,7 +7,7 @@
 |---|---|
 | `frontend` | Сайт (Vite, three.js) |
 | `backend` | Сервер на FastAPI, описание в `backend/README.md` |
-| `tests` | Автотесты. Написаны для сайта без сервера, их нужно обновить |
+| `tests` | Автотесты на pytest и Playwright |
 | `shop` | Первая версия магазина на Flask, описана ниже |
 
 ## Запуск (Windows, PowerShell)
@@ -33,6 +33,15 @@ npm --prefix frontend run dev
 ```
 
 Откройте http://localhost:5174.
+
+## Тесты
+
+```powershell
+.venv\Scripts\python -m pytest
+```
+
+Нужен Google Chrome. Сайт и сервер запускать не надо: тесты поднимают свой магазин с временной базой.
+Только оплата: `.venv\Scripts\python -m pytest tests/test_payment.py`. Результаты появляются на странице `/admin`.
 
 # Первая версия (`shop`)
 

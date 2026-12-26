@@ -3,11 +3,17 @@ import json
 import os
 import shutil
 import socket
+import sqlite3
 import subprocess
+import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
+from threading import Barrier
 
+import httpx
 import pytest
 from playwright.sync_api import sync_playwright
 
@@ -16,7 +22,11 @@ from plan import DEFECTS, REQUIREMENTS
 ROOT = Path(__file__).parent.parent
 FRONT = ROOT / "frontend"
 OUT = FRONT / "public" / "monitoring"
-URL = "http://localhost:5174"
+BANK_DELAY = 1  # секунд: за это время успевает случиться гонка
+with socket.socket() as free:  # любой свободный порт, чтобы не мешать запущенному магазину
+    free.bind(("127.0.0.1", 0))
+    PORT = free.getsockname()[1]
+URL = f"http://127.0.0.1:{PORT}"
 GPU = ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"]
 
 
@@ -106,30 +116,125 @@ def pytest_sessionfinish(session):
         report.save("done")
 
 
-# --- Браузер ---------------------------------------------------------------
-def is_up():
-    try:
-        socket.create_connection(("localhost", 5174), 1).close()
-        return True
-    except OSError:
-        return False
+# --- Магазин для тестов ------------------------------------------------------
+class Store:
+    """База тестового магазина: проверяем не надписи на странице, а то, что сохранилось."""
+
+    def __init__(self, path):
+        self.path = path
+        self.full = dict(self.sql("SELECT id, stock FROM products"))
+
+    def sql(self, query, *values):
+        with closing(sqlite3.connect(self.path, timeout=15)) as base, base:
+            return base.execute(query, values).fetchall()
+
+    def reset(self):
+        """Возвращает магазин к началу: полный склад, ни заказов, ни покупателей."""
+        self.settle()
+        self.bank(BANK_DELAY)
+        with closing(sqlite3.connect(self.path, timeout=15)) as base, base:
+            for (table,) in base.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'products'").fetchall():
+                base.execute(f"DELETE FROM {table}")
+            base.executemany("UPDATE products SET stock = ? WHERE id = ?", [(stock, key) for key, stock in self.full.items()])
+
+    @staticmethod
+    def bank(delay):
+        httpx.put(f"{URL}/test/bank", params={"delay": delay}, verify=False).raise_for_status()
+
+    def settle(self):
+        """Ждёт, пока банк ответит на все начатые платежи."""
+        for _ in range(200):
+            if not self.payments("processing"):
+                return
+            time.sleep(0.05)
+        raise AssertionError("Банк не ответил за 10 секунд")
+
+    def payments(self, status):
+        return self.sql("SELECT count(*) FROM payments WHERE status = ?", status)[0][0]
+
+    def stock(self, product):
+        return self.sql("SELECT stock FROM products WHERE id = ?", product)[0][0]
+
+    def set_stock(self, product, stock):
+        self.sql("UPDATE products SET stock = ? WHERE id = ?", stock, product)
+
+    def sold(self):
+        """Сколько штук списано со склада: {товар: количество}."""
+        return {key: self.full[key] - stock for key, stock in self.sql("SELECT id, stock FROM products") if stock != self.full[key]}
 
 
 @pytest.fixture(scope="session")
-def site():
-    """Берёт запущенный магазин или запускает его сам."""
-    server = None
-    if not is_up():
-        server = subprocess.Popen(["node", "node_modules/vite/bin/vite.js", "--port", "5174", "--strictPort"], cwd=FRONT, stdout=subprocess.DEVNULL)
-        for _ in range(60):
-            if is_up():
-                break
-            time.sleep(0.5)
-    yield URL
-    if server:
-        server.terminate()
+def site(tmp_path_factory):
+    """Собирает сайт и запускает его вместе с сервером. Ваш магазин и его база не участвуют."""
+    folder = tmp_path_factory.mktemp("shop")
+    subprocess.run(["node", "node_modules/vite/bin/vite.js", "build", "--outDir", str(folder / "site"), "--logLevel", "error"], cwd=FRONT, check=True)
+    server = subprocess.Popen([sys.executable, str(Path(__file__).parent / "server.py"), str(folder / "test.db"), str(folder / "site"), str(PORT), str(BANK_DELAY)])
+    for _ in range(100):
+        if server.poll() is not None:
+            raise RuntimeError("Тестовый сервер не запустился")
+        try:
+            httpx.get(f"{URL}/api/account")
+            break
+        except httpx.TransportError:
+            time.sleep(0.2)
+    yield folder / "test.db"
+    server.terminate()
+    server.wait()
 
 
+@pytest.fixture(scope="session")
+def base(site):
+    return Store(site)
+
+
+@pytest.fixture
+def store(base):
+    base.reset()
+    return base
+
+
+class Buyer:
+    """Покупатель без браузера: отправляет запросы прямо на сервер."""
+
+    def __init__(self):
+        self.http = httpx.Client(base_url=f"{URL}/api", timeout=60, verify=False)  # адрес местный, без https
+        self.http.get("/account")  # сервер выдаёт гостю свой номер
+
+    def order(self, product, color, quantity=1):
+        self.http.post("/cart/items", json={"id": product, "color": color, "quantity": quantity}).raise_for_status()
+        answer = self.http.post("/orders", json={"name": "Айжан Тестова", "phone": "+77001234567", "email": "test@example.com",
+                                                 "address": "Астана, улица Тестовая, 1", "when": "завтра, 9:00–13:00"})
+        return answer.raise_for_status().json()["id"]
+
+    def pay(self, order, number="4242424242424242", expiry="12/40"):
+        return self.http.post(f"/orders/{order}/payments", json={"number": number, "expiry": expiry, "cvc": "123"})
+
+
+@pytest.fixture
+def buyer(store):
+    """Создаёт сколько угодно покупателей и закрывает их после теста."""
+    made = []
+
+    def create():
+        made.append(Buyer())
+        return made[-1]
+    yield create
+    for one in made:
+        one.http.close()
+
+
+def at_once(actions):
+    """Запускает действия одновременно: все потоки стартуют по общему сигналу."""
+    start = Barrier(len(actions))
+
+    def run(action):
+        start.wait()
+        return action()
+    with ThreadPoolExecutor(len(actions)) as pool:
+        return list(pool.map(run, actions))
+
+
+# --- Браузер ---------------------------------------------------------------
 @pytest.fixture(scope="session")
 def browser(site):
     with sync_playwright() as play:
@@ -141,15 +246,20 @@ def browser(site):
 class Shop:
     """Действия покупателя. У каждого теста свой чистый браузер."""
 
-    def __init__(self, context, page):
-        self.context, self.page = context, page
+    def __init__(self, context, page, store):
+        self.context, self.page, self.store = context, page, store
 
     def open(self, path):
         self.page.goto(URL + path)
         return self.page
 
     def data(self):
-        return self.page.evaluate("JSON.parse(localStorage.rastr)")
+        """Что магазин хранит об этом покупателе и сколько товара списано."""
+        get = lambda path: self.context.request.get(f"{URL}/api{path}").json()
+        payments = get("/payments")
+        orders = [{**order, "payments": [item for item in payments if item["order"] == order["id"]]} for order in get("/orders")]
+        return {"user": get("/account"), "cart": get("/cart")["items"], "orders": orders, "stock": self.store.sold(),
+                "users": self.store.sql("SELECT email FROM users")}
 
     def fill(self, **fields):
         for name, value in fields.items():
@@ -180,8 +290,8 @@ class Shop:
 
 
 @pytest.fixture
-def shop(browser, page):
-    return Shop(page.context, page)
+def shop(browser, page, store):
+    return Shop(page.context, page, store)
 
 
 @pytest.fixture

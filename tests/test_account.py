@@ -1,4 +1,6 @@
 """Аккаунт, безопасность и вид страниц."""
+from urllib.parse import urlparse
+
 import pytest
 from playwright.sync_api import expect
 
@@ -92,7 +94,9 @@ def test_secrets(shop):
     shop.card("4242")
     shop.page.locator("[data-pay]").click()
     shop.page.wait_for_url("**/order/*")
-    saved = shop.page.evaluate("JSON.stringify(localStorage)")
+    saved = shop.page.evaluate("JSON.stringify(localStorage)") + "\n".join(
+        file.read_bytes().decode("utf-8", "ignore") for file in shop.store.path.parent.glob("test.db*"))
+    assert "new@example.com" in saved, "Проверяем не ту базу"
     assert "тест-пароль" not in saved, "Пароль лежит открыто"
     assert "4242424242424242" not in saved, "Номер карты лежит открыто"
 
@@ -122,7 +126,7 @@ def test_foreign_order(shop):
       steps=["Открыть 7 страниц на трёх ширинах"], expected="Нигде нет прокрутки вбок")
 def test_width(shop):
     shop.order()
-    pay, wide = shop.page.url.split("5174")[1], []
+    pay, wide = urlparse(shop.page.url).path, []
     shop.open("/product/speaker").locator(".panel [data-buy]").click()
     for width in (320, 768, 1440):
         shop.page.set_viewport_size({"width": width, "height": 800})

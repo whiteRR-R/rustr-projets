@@ -3,4 +3,5 @@ uvicorn>=0.38
 sqlalchemy>=2.0
 flask>=3.0
 pytest>=9.0
+httpx>=0.28
 playwright>=1.60

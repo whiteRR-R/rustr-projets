@@ -51,10 +51,16 @@ def test_quantity(shop):
     page = shop.open("/cart")
     accepted = page.evaluate("""async () => {
         const store = await import("/src/store.js");
-        return [0, 1, 10, 11].filter((quantity) => {
-            localStorage.clear();
-            try { store.setQuantity("mouse", "yellow", quantity); return true; } catch { return false; }
-        });
+        await store.refresh();
+        const accepted = [];
+        for (const quantity of [0, 1, 10, 11]) {
+            try {
+                await store.addToCart("mouse", "yellow", quantity);
+                accepted.push(quantity);
+                await store.removeFromCart("mouse", "yellow");
+            } catch {}
+        }
+        return accepted;
     }""")
     assert accepted == [1, 10], f"Приняты количества {accepted}"
 
