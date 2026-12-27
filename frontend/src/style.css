@@ -129,6 +129,7 @@ input::placeholder { color: var(--mute); opacity: 1; }
 .card .swatches button { width: 24px; height: 24px; box-shadow: 0 0 0 2px #fff; }
 .card .swatches [aria-pressed=true] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
 .card-buy { display: flex; align-items: center; justify-content: space-between; min-height: 46px; }
+.card-buy:has(.gone) { flex-wrap: wrap; gap: 4px 8px; } /* на узком экране надпись уходит под цену */
 .card-buy strong { font-size: 20px; }
 .gone { font-weight: 600; }
 

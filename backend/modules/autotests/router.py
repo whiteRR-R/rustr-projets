@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Request
 
 from backend.core.errors import ShopError
+from backend.modules.accounts import require_admin
 
 from . import service
 
@@ -12,7 +13,7 @@ def only_here(request: Request):
         raise ShopError("Автотесты запускаются только на компьютере с проектом.", 403)
 
 
-router = APIRouter(prefix="/autotests", tags=["Автотесты"], dependencies=[Depends(only_here)])
+router = APIRouter(prefix="/autotests", tags=["Автотесты"], dependencies=[Depends(only_here), Depends(require_admin)])
 
 
 @router.get("", summary="Идёт ли проверка")

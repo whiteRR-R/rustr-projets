@@ -201,7 +201,8 @@ export function accountPage() {
         <ul class="rows">
           <li><a href="/orders"><span>${icon("bag")}</span><div>Заказы<small>${last ? last.status === "paid" ? `Собираем заказ ${last.id}` : `Заказ ${last.id} ждёт оплаты` : "Пока не было"}</small></div><b>${list.length}</b>${icon("right")}</a></li>
           <li><a href="/favorites"><span>${icon("heart")}</span><div>Избранное<small>Можно купить всё сразу</small></div><b>${favorites().length}</b>${icon("right")}</a></li>
-          <li><a href="/contacts"><span>${icon("user")}</span><div>Помощь<small>Вопросы по заказу и возврату</small></div>${icon("right")}</a></li></ul>
+          <li><a href="/contacts"><span>${icon("user")}</span><div>Помощь<small>Вопросы по заказу и возврату</small></div>${icon("right")}</a></li>
+          ${person.admin && html`<li><a href="/admin"><span>${icon("check")}</span><div>Мониторинг<small>Результаты автотестов</small></div>${icon("right")}</a></li>`}</ul>
         <button type="button" class="button light wide" data-logout>Выйти</button></div></div>`),
     mount(root) {
       const form = root.querySelector("form"), button = form.querySelector("[type=submit]");

@@ -16,6 +16,13 @@ class User(Base):
     password: Mapped[bytes]  # только хеш
 
 
+class Admin(Base):
+    """Кто может открыть мониторинг. Назначает только команда backend.admin, через сайт роль не получить."""
+    __tablename__ = "admins"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+
+
 class Login(Base):
     """Открытый вход. Сам ключ лежит в cookie, в базе только его хеш."""
     __tablename__ = "logins"

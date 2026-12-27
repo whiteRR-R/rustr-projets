@@ -1,8 +1,8 @@
 // Мониторинг тестирования для админки. Показывает то, что записали автотесты.
 import { COLORS } from "./data.js";
 import { createChart } from "./charts.js";
-import { api } from "./store.js";
-import { html, icon } from "./ui.js";
+import { api, user } from "./store.js";
+import { empty, go, html, icon } from "./ui.js";
 import { calm, mountViewer } from "./viewer.js";
 
 const RESULTS = "/monitoring/results.json";
@@ -128,6 +128,9 @@ const FILTERS = [["all", "Все"], ["passed", "Пройдены"], ["failed", "
 const fits = (test, filter) => filter === "all" || test.result === filter || test.kind === filter || test.section === filter;
 
 export function adminPage() {
+  if (!user()) return { redirect: "/login?next=/admin" };
+  if (!user().admin) return { title: "Нет доступа", back: COLORS.peach.back,
+    view: empty("Нет доступа", "Эта страница только для администратора. Чтобы сменить аккаунт, выйдите из этого в профиле.", "/account", "Открыть профиль") };
   return {
     title: "Мониторинг", back: COLORS.peach.back,
     view: html`<section class="watch"><div class="watch-top" data-part="top"><h1>Мониторинг</h1><p>Загружаем результаты…</p></div>
@@ -310,6 +313,8 @@ export function adminPage() {
         }
         setTimeout(() => { copy.textContent = "Скопировать"; }, 2000);
       });
+      // Вышли в другой вкладке: закрываем страницу и здесь
+      return { store() { if (!user()?.admin) go("/admin", true); } };
     },
   };
 }

@@ -24,14 +24,14 @@
 | Модуль | За что отвечает | К кому обращается |
 |---|---|---|
 | `catalog` | Товары и остатки | |
-| `accounts` | Регистрация, вход, профиль | |
+| `accounts` | Регистрация, вход, профиль, роль администратора | |
 | `cart` | Корзина, промокод, доставка | catalog, accounts |
 | `favorites` | Избранное | catalog, accounts |
 | `reviews` | Отзывы | catalog, accounts |
 | `orders` | Заказы | cart, catalog, accounts |
 | `payments` | Оплата и учебный банк | orders, catalog, accounts |
 | `support` | Обращения | accounts |
-| `autotests` | Запуск автотестов со страницы `/admin`, только с этого компьютера | |
+| `autotests` | Запуск автотестов со страницы `/admin`, для администратора и только с этого компьютера | accounts |
 
 В модуле: `router.py` принимает запросы, `service.py` хранит логику, `models.py` описывает таблицы.
 В `backend/core` лежит общее: база, ошибки, проверка полей, события.

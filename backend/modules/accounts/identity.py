@@ -52,3 +52,8 @@ def require_user(who: Identity, message="Войдите в аккаунт."):
     if not who.user:
         raise ShopError(message, 401)
     return who.user
+
+
+def require_admin(who: Who):
+    if not require_user(who)["admin"]:
+        raise ShopError("Эта страница только для администратора.", 403)
